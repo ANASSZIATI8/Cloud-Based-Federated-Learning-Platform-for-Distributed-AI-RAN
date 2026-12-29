@@ -1,4 +1,5 @@
 """Serveur Flower : FedAvg, suivi dans SQLite et sauvegarde du modèle à chaque tour."""
+import math
 import sqlite3
 import time
 from contextlib import closing
@@ -18,6 +19,7 @@ METHODES = ["persistance", "local", "modele"]
 TABLES = """
 CREATE TABLE IF NOT EXISTS participations (session, tour, ville, exemples, PRIMARY KEY (session, tour, ville));
 CREATE TABLE IF NOT EXISTS notes (session, tour, ville, mu, persistance, local, modele, PRIMARY KEY (session, tour, ville));
+CREATE TABLE IF NOT EXISTS envois (session, tour, ville, poids, octets, PRIMARY KEY (session, tour, ville));
 CREATE TABLE IF NOT EXISTS tours (session, tour, duree, PRIMARY KEY (session, tour));
 """
 
@@ -53,6 +55,9 @@ class FedAvgSuivi(FedAvg):
             contenus = [r.content for r in replies if not r.has_error()]
         self.ecrire_erreurs(tour - 1, contenus)  # le modèle reçu par les sites vient du tour précédent
         self.ecrire("participations", [(self.session, tour, c["site"]["ville"], c["metrics"]["num-examples"]) for c in contenus])
+        # Taille de tout ce que chaque site vient d'envoyer : poids, erreurs, nombre d'exemples et nom
+        self.ecrire("envois", [(self.session, tour, c["site"]["ville"], sum(math.prod(a.shape) for a in c["arrays"].values()),
+                                sum(partie.count_bytes() for partie in c.values())) for c in contenus])
         arrays, metriques = super().aggregate_train(server_round, replies)
         provisoire = self.dossier / "modele.tmp"
         torch.save({"tour": tour, "poids": arrays.to_torch_state_dict()}, provisoire)

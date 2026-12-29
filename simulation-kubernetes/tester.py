@@ -9,7 +9,7 @@ from contextlib import closing
 import numpy as np
 import requests
 
-from comparer import essai
+from comparer import creer, essai
 
 API = "http://controleur:8300"
 
@@ -51,6 +51,9 @@ def sans_panne():
     attendu = {ligne["ville"]: ligne["fedavg"] for ligne in essai(0, tours=3)}
     ecart = max(abs(np.sqrt(mesure[v]) - attendu[v]) for v in attendu)
     verifier(ecart < 0.02, f"Flower donne le même résultat que le calcul direct (écart {ecart:.4f} point)")
+    envois = [poids for poids, in lire("SELECT poids FROM envois WHERE session = ?", nom)]
+    attendus = sum(p.numel() for p in creer().parameters())
+    verifier(envois == [attendus] * 9, f"à chaque tour, chaque ville envoie les {attendus} poids du modèle")
 
 
 def avec_pannes():

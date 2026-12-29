@@ -35,6 +35,7 @@ Sous Windows, il faut Ubuntu (WSL) avec Docker, kind et kubectl, et environ 4 Go
 1. Double-cliquer sur `simulation-kubernetes/Kubernetes.cmd` et garder la fenêtre ouverte.
 2. Ouvrir le tableau de bord : http://127.0.0.1:8301
 3. Ouvrir la supervision Grafana : http://127.0.0.1:8302/d/airan?kiosk
+4. Voir les sources de Prometheus : http://127.0.0.1:8303/targets
 
 `Ctrl+C` arrête tout. `Demarrer.cmd` lance une version plus légère avec Docker Compose, sans Grafana. Ne pas lancer les deux en même temps.
 

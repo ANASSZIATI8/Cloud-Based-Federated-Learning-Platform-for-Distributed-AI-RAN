@@ -24,7 +24,7 @@ Prévoir environ 4 Go de mémoire libre : fermer Chrome, VS Code et les autres a
 | `tanger`, `rabat`, `casablanca` | Un site Flower par ville | un volume par ville |
 | `controleur` | FastAPI, port 8300 | `central` |
 | `tableau` | Streamlit, port 8301 | `central`, en lecture seule |
-| `prometheus` | Collecte et garde les chiffres pendant 7 jours | `prometheus` |
+| `prometheus` | Collecte et garde les chiffres pendant 7 jours, port 8303 | `prometheus` |
 | `grafana` | Affiche les chiffres, port 8302 | aucun |
 
 | Fichier de `k8s/` | Objets Kubernetes |
@@ -40,6 +40,7 @@ Prévoir environ 4 Go de mémoire libre : fermer Chrome, VS Code et les autres a
 - **Service** : donne une adresse fixe à un pod, même quand le pod est remplacé.
 - **NetworkPolicy** : deux villes ne peuvent pas se parler.
 - Les mesures d'une ville ne sont montées dans aucun autre pod. Le site donne seulement ses prévisions (avec la charge réelle des trois semaines de test) et son étape en cours.
+- Le tableau « Ce qui voyage, ce qui reste » montre la taille des envois de chaque ville, mesurée par le serveur Flower à leur arrivée (environ 6 ko par tour).
 
 ## Pannes
 
@@ -58,6 +59,8 @@ Le tableau de bord Streamlit sert à **agir** (lancer, couper) et à expliquer l
 1. Le contrôleur publie ses chiffres sur http://127.0.0.1:8300/metrics (tour, erreur, villes présentes, état des programmes). Kubernetes publie la mémoire et le processeur de chaque pod.
 2. Prometheus les lit toutes les 5 secondes et garde l'historique.
 3. Grafana interroge Prometheus et dessine les courbes de `supervision/airan.json`.
+
+Prometheus a aussi sa propre page, http://127.0.0.1:8303. `/targets` montre ses deux sources, « UP » quand la lecture fonctionne. Dans « Query », essayer `airan_erreur_rmse`, `airan_villes_participantes` ou `airan_programme_en_marche`.
 
 Un site coupé apparaît en rouge. Une panne du serveur dure environ 2 secondes, moins que l'intervalle de lecture : elle apparaît comme un trait vertical « relancé par Kubernetes ». Prometheus lit seulement des erreurs et des compteurs, jamais les mesures radio des villes.
 

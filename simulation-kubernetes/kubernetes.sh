@@ -33,10 +33,12 @@ kubectl get deployment -o name | xargs -n1 kubectl rollout status --timeout=600s
 echo
 echo "Tableau de bord : http://127.0.0.1:8301"
 echo "Supervision     : http://127.0.0.1:8302"
+echo "Prometheus      : http://127.0.0.1:8303"
 echo "Garder cette fenêtre ouverte. Ctrl+C pour tout arrêter."
 echo
-# Ouvre Grafana sur ce PC, et recommence si son pod est remplacé
+# Ouvre Grafana et Prometheus sur ce PC, et recommence si leur pod est remplacé
 while true; do kubectl port-forward service/grafana 8302:3000 >/dev/null 2>&1 || true; sleep 1; done &
+while true; do kubectl port-forward service/prometheus 8303:9090 >/dev/null 2>&1 || true; sleep 1; done &
 # Kubernetes ferme cette connexion après un moment : on la rouvre, sinon la fenêtre se ferme et le cluster s'arrête
 while true; do kubectl get pods --watch || true; sleep 1; done &
 wait

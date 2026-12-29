@@ -20,6 +20,7 @@ ENCRE, ENCRE_DOUCE, GRILLE, BORD, PANNE = "#1c2733", "#35475a", "#e5e9ef", "#aab
 
 BLOCS = 100  # blocs radio (PRB) d'une cellule ; la charge est la part de blocs utilisés
 MARGE = 5    # blocs réservés en plus de la prévision
+FENETRE = 24  # le modèle lit 24 heures avant de prévoir : les 24 premières heures ne donnent pas d'exemple
 ALERTE = 70  # charge prévue, en %, à partir de laquelle l'opérateur est prévenu
 COLONNES = [1.25, 1]  # largeurs communes à toutes les rangées, pour que les titres soient alignés
 
@@ -128,6 +129,33 @@ def autre_methode(session):
     return trouve["session"][0] if len(trouve) else None
 
 
+def echanges(session):
+    """Ce que chaque ville a envoyé au serveur, mesuré par le serveur, et ce qu'elle a gardé."""
+    envois = lire("SELECT ville, tour, poids, octets, exemples FROM envois JOIN participations USING (session, tour, ville) "
+                  "WHERE session = ? ORDER BY tour", session)
+    if envois.empty:
+        return None
+    tour = envois["tour"].max()
+
+    def nombre(n):
+        return f"{n:,.0f}".replace(",", " ")
+
+    def taille(octets):
+        return f"{octets / 1000:.1f} ko".replace(".", ",")
+
+    lignes = {}
+    for ville in VILLES:
+        v = envois[envois["ville"] == ville]
+        if v.empty:
+            lignes[ville] = ["Absente", "–", "–"]
+            continue
+        dernier = v.iloc[-1]
+        lignes[ville] = [f"{nombre(dernier['poids'])} poids, {taille(dernier['octets'])}" if dernier["tour"] == tour else "Absente",
+                         f"{taille(v['octets'].sum())} en {len(v)} tour{'s' if len(v) > 1 else ''}",
+                         f"{nombre(dernier['exemples'] + FENETRE)} heures de mesures"]
+    return pd.DataFrame.from_dict(lignes, orient="index", columns=[f"Envoyé au tour {tour}", "Envoyé en tout", "Gardé dans la ville"])
+
+
 @st.fragment(run_every=2)
 def suivi():
     try:
@@ -202,11 +230,21 @@ def suivi():
             st.altair_chart(courbes(longue, "tour:Q", "Tour", "RMSE, en points", absents=absents), width="stretch")
             st.caption(legende)
 
+    st.subheader("Ce qui voyage, ce qui reste")
+    table = echanges(session["nom"]) if session else None
+    if table is None:
+        st.write("Le tableau apparaît après le premier tour.")
+    else:
+        st.table(table.rename_axis("Ville"))
+        st.caption("Un envoi contient les poids, les erreurs, le nombre d'exemples et le nom de la ville. Le but est de garder les mesures "
+                   "sur place, pas de réduire le trafic. Le tableau de bord lit aussi la charge réelle des trois semaines de test, pour tracer les courbes.")
+
     gauche, droite = st.columns(COLONNES)
     with gauche:
         st.subheader("Pods Kubernetes" if e["moteur"] == "Kubernetes" else "Conteneurs Docker")
         if e["moteur"] == "Kubernetes":
-            st.markdown("[Ouvrir la supervision dans Grafana](http://127.0.0.1:8302/d/airan?kiosk)")
+            st.markdown("[Ouvrir la supervision dans Grafana](http://127.0.0.1:8302/d/airan?kiosk)  ·  "
+                        "[Voir les sources dans Prometheus](http://127.0.0.1:8303/targets)")
         table = pd.DataFrame(e["services"]).drop(columns="demarrage")
         table["secondes"] = table["secondes"].map(lambda s: "–" if pd.isna(s) else f"{int(s) // 60} min {int(s) % 60:02d} s")
         table.columns = ["Programme", "État", "Pod" if e["moteur"] == "Kubernetes" else "Conteneur", "Démarré depuis", "Relances"]
