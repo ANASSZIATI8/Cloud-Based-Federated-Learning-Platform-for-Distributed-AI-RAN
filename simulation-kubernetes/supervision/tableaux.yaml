@@ -1,0 +1,4 @@
+# Grafana charge le tableau de bord airan.json au démarrage
+apiVersion: 1
+providers:
+  - {name: airan, type: file, options: {path: /supervision}}

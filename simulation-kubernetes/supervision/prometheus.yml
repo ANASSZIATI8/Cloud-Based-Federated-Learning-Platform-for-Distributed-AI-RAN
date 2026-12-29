@@ -1,0 +1,16 @@
+# Prometheus va lire les chiffres toutes les 5 secondes et garde leur historique
+global: {scrape_interval: 5s}
+scrape_configs:
+  # L'entraînement et les programmes : page /metrics du contrôleur
+  - job_name: airan
+    static_configs: [{targets: ["controleur:8300"]}]
+  # Mémoire et processeur de chaque pod : mesurés par Kubernetes sur sa machine
+  - job_name: pods
+    scheme: https
+    metrics_path: /metrics/cadvisor
+    honor_timestamps: false  # sinon un pod supprimé reste compté pendant cinq minutes
+    authorization: {credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token}
+    tls_config: {insecure_skip_verify: true}  # certificat local de kind
+    kubernetes_sd_configs: [{role: node}]
+    metric_relabel_configs:  # garder seulement nos pods
+      - {source_labels: [namespace], regex: airan, action: keep}

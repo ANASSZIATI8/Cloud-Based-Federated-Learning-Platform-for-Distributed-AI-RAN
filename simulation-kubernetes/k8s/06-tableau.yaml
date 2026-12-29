@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: tableau, namespace: airan}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}  # jamais deux copies en même temps
+  selector: {matchLabels: {app: tableau}}
+  template:
+    metadata: {labels: {app: tableau}}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 1
+      containers:
+        - name: tableau
+          image: airan-tableau
+          imagePullPolicy: IfNotPresent
+          readinessProbe: {tcpSocket: {port: 8301}, periodSeconds: 2}
+          resources: {requests: {memory: 200Mi, cpu: 100m}, limits: {memory: 600Mi}}
+          volumeMounts: [{name: donnees, mountPath: /donnees, readOnly: true}]
+      volumes: [{name: donnees, persistentVolumeClaim: {claimName: central}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: tableau, namespace: airan}
+spec:
+  type: NodePort
+  selector: {app: tableau}
+  ports: [{port: 8301, nodePort: 30301}]

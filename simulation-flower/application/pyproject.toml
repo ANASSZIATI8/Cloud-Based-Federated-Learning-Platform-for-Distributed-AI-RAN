@@ -1,0 +1,28 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "airan"
+version = "1.0.0"
+description = "Prévision fédérée de la charge radio"
+license = "Apache-2.0"
+dependencies = ["flwr>=1.47.0", "torch>=2.16.0", "numpy>=2.0"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["."]
+
+[tool.flwr.app]
+publisher = "groupe-airan"
+
+[tool.flwr.app.components]
+serverapp = "airan.server_app:app"
+clientapp = "airan.client_app:app"
+
+[tool.flwr.app.config]
+tours = 15
+epoques = 1
+pas = 0.003
+mu = 0.0
+session = "essai"
+dossier = ""

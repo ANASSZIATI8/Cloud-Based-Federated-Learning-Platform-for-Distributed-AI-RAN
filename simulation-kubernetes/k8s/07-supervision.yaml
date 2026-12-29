@@ -1,0 +1,105 @@
+# Prometheus : il peut lire les mesures de la machine (mémoire et processeur des pods). Rien d'autre.
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: prometheus, namespace: airan}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: airan-prometheus}
+rules:
+  - {apiGroups: [""], resources: [nodes], verbs: [get, list, watch]}
+  - {apiGroups: [""], resources: [nodes/metrics], verbs: [get]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: airan-prometheus}
+subjects: [{kind: ServiceAccount, name: prometheus, namespace: airan}]
+roleRef: {kind: ClusterRole, name: airan-prometheus, apiGroup: rbac.authorization.k8s.io}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: prometheus, namespace: airan}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: prometheus, namespace: airan}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: prometheus}}
+  template:
+    metadata: {labels: {app: prometheus}}
+    spec:
+      serviceAccountName: prometheus
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v3.13.7
+          args: [--config.file=/supervision/prometheus.yml, --storage.tsdb.path=/prometheus, --storage.tsdb.retention.time=7d]
+          readinessProbe: {httpGet: {path: /-/ready, port: 9090}, periodSeconds: 3}
+          resources: {requests: {memory: 100Mi, cpu: 50m}, limits: {memory: 300Mi}}
+          volumeMounts:
+            - {name: donnees, mountPath: /prometheus}
+            - {name: supervision, mountPath: /supervision}
+      volumes:
+        - {name: donnees, persistentVolumeClaim: {claimName: prometheus}}
+        - {name: supervision, configMap: {name: supervision}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: prometheus, namespace: airan}
+spec:
+  selector: {app: prometheus}
+  ports: [{port: 9090}]
+---
+# Grafana : tout le monde peut regarder, personne ne peut se connecter pour modifier
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: grafana, namespace: airan}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: grafana}}
+  template:
+    metadata: {labels: {app: grafana}}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: grafana
+          image: grafana/grafana:13.0.16
+          env:
+            - {name: GF_AUTH_ANONYMOUS_ENABLED, value: "true"}
+            - {name: GF_AUTH_ANONYMOUS_ORG_ROLE, value: Viewer}
+            - {name: GF_AUTH_DISABLE_LOGIN_FORM, value: "true"}
+            - {name: GF_AUTH_BASIC_ENABLED, value: "false"}
+            - {name: GF_USERS_DEFAULT_THEME, value: light}
+            - {name: GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH, value: /supervision/airan.json}
+            - {name: GF_PATHS_PROVISIONING, value: /supervision/provisioning}
+            - {name: GOMEMLIMIT, value: 350MiB}  # Grafana libère sa mémoire plus tôt
+            # Aucun envoi ni téléchargement vers internet
+            - {name: GF_ANALYTICS_REPORTING_ENABLED, value: "false"}
+            - {name: GF_ANALYTICS_CHECK_FOR_UPDATES, value: "false"}
+            - {name: GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES, value: "false"}
+            - {name: GF_PLUGINS_PREINSTALL_DISABLED, value: "true"}
+            - {name: GF_NEWS_NEWS_FEED_ENABLED, value: "false"}
+          readinessProbe: {httpGet: {path: /api/health, port: 3000}, periodSeconds: 3}
+          resources: {requests: {memory: 150Mi, cpu: 50m}, limits: {memory: 700Mi}}
+          volumeMounts:
+            - {name: supervision, mountPath: /supervision}
+      volumes:
+        - name: supervision
+          configMap:
+            name: supervision
+            items:  # Grafana attend ses réglages dans ces dossiers
+              - {key: airan.json, path: airan.json}
+              - {key: source.yaml, path: provisioning/datasources/source.yaml}
+              - {key: tableaux.yaml, path: provisioning/dashboards/tableaux.yaml}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: grafana, namespace: airan}
+spec:
+  selector: {app: grafana}
+  ports: [{port: 3000}]

@@ -1,0 +1,13 @@
+# Fichiers de construction et sauvegardes locales
+.fl-build/
+simulation-flower-avant-carte.zip
+
+# Python
+.venv/
+__pycache__/
+
+# Données créées pendant l'exécution
+etat/
+
+# Fichiers temporaires d'Office
+~$*

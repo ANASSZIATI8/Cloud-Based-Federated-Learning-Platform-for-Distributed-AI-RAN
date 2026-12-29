@@ -1,0 +1,28 @@
+# central : modèles et suivi des tours. Un volume par ville : ses mesures ne sont montées dans aucun autre pod.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: central, namespace: airan}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Gi}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: tanger, namespace: airan}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 200Mi}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: rabat, namespace: airan}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 200Mi}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: casablanca, namespace: airan}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 200Mi}}

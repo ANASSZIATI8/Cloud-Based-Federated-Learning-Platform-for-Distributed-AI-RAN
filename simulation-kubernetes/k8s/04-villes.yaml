@@ -1,0 +1,102 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: tanger, namespace: airan}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}  # jamais deux copies en même temps
+  selector: {matchLabels: {app: tanger}}
+  template:
+    metadata: {labels: {app: tanger, role: ville}}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 1
+      containers:
+        - name: tanger
+          image: airan-flower
+          imagePullPolicy: IfNotPresent
+          command: [python, programme_site.py]
+          env: [{name: VILLE, value: Tanger}]
+          readinessProbe: {tcpSocket: {port: 9100}, periodSeconds: 2}
+          resources: {requests: {memory: 400Mi, cpu: 100m}, limits: {memory: 1200Mi}}
+          volumeMounts: [{name: donnees, mountPath: /donnees}]
+      volumes: [{name: donnees, persistentVolumeClaim: {claimName: tanger}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: tanger, namespace: airan}
+spec:
+  selector: {app: tanger}
+  ports: [{port: 9100}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: rabat, namespace: airan}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}  # jamais deux copies en même temps
+  selector: {matchLabels: {app: rabat}}
+  template:
+    metadata: {labels: {app: rabat, role: ville}}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 1
+      containers:
+        - name: rabat
+          image: airan-flower
+          imagePullPolicy: IfNotPresent
+          command: [python, programme_site.py]
+          env: [{name: VILLE, value: Rabat}]
+          readinessProbe: {tcpSocket: {port: 9100}, periodSeconds: 2}
+          resources: {requests: {memory: 400Mi, cpu: 100m}, limits: {memory: 1200Mi}}
+          volumeMounts: [{name: donnees, mountPath: /donnees}]
+      volumes: [{name: donnees, persistentVolumeClaim: {claimName: rabat}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: rabat, namespace: airan}
+spec:
+  selector: {app: rabat}
+  ports: [{port: 9100}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: casablanca, namespace: airan}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}  # jamais deux copies en même temps
+  selector: {matchLabels: {app: casablanca}}
+  template:
+    metadata: {labels: {app: casablanca, role: ville}}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 1
+      containers:
+        - name: casablanca
+          image: airan-flower
+          imagePullPolicy: IfNotPresent
+          command: [python, programme_site.py]
+          env: [{name: VILLE, value: Casablanca}]
+          readinessProbe: {tcpSocket: {port: 9100}, periodSeconds: 2}
+          resources: {requests: {memory: 400Mi, cpu: 100m}, limits: {memory: 1200Mi}}
+          volumeMounts: [{name: donnees, mountPath: /donnees}]
+      volumes: [{name: donnees, persistentVolumeClaim: {claimName: casablanca}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: casablanca, namespace: airan}
+spec:
+  selector: {app: casablanca}
+  ports: [{port: 9100}]
+---
+# Une ville reçoit seulement les demandes du contrôleur et du tableau de bord. Deux villes ne peuvent pas se parler.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: villes, namespace: airan}
+spec:
+  podSelector: {matchLabels: {role: ville}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app: controleur}}
+        - podSelector: {matchLabels: {app: tableau}}
+      ports: [{port: 9100}]

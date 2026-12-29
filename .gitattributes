@@ -1,0 +1,7 @@
+* text=auto
+# Les scripts Linux doivent garder des fins de ligne LF, même sous Windows
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.cmd text eol=crlf

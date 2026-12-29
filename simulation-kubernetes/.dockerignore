@@ -1,0 +1,8 @@
+**/__pycache__
+*.md
+*.cmd
+resultats.csv
+k8s
+supervision
+*.sh
+kind.yaml

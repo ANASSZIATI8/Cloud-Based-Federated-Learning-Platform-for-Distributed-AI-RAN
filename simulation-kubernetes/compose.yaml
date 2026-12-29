@@ -1,0 +1,89 @@
+name: airan
+
+# init : un petit programme de tête, pour que le conteneur s'arrête quand son programme plante
+# unless-stopped : Docker relance un conteneur en panne, mais pas un conteneur arrêté volontairement
+x-commun: &commun
+  init: true
+  restart: unless-stopped
+
+x-site: &site
+  <<: *commun
+  build: {context: ., target: flower}
+  image: airan-flower
+  command: ["python", "programme_site.py"]
+  depends_on: [superlink]
+
+services:
+  superlink:
+    <<: *commun
+    build: {context: ., target: flower}
+    image: airan-flower
+    container_name: airan-superlink
+    command: ["flower-superlink", "--insecure", "--host", "0.0.0.0", "--port", "9091", "--disable-runtime-dependency-installation"]
+    volumes: ["central:/donnees"]
+    networks: [central, tanger, rabat, casablanca]
+
+  tanger:
+    <<: *site
+    container_name: airan-tanger
+    environment: {VILLE: Tanger}
+    volumes: ["tanger:/donnees"]
+    networks: [tanger]
+
+  rabat:
+    <<: *site
+    container_name: airan-rabat
+    environment: {VILLE: Rabat}
+    volumes: ["rabat:/donnees"]
+    networks: [rabat]
+
+  casablanca:
+    <<: *site
+    container_name: airan-casablanca
+    environment: {VILLE: Casablanca}
+    volumes: ["casablanca:/donnees"]
+    networks: [casablanca]
+
+  controleur:
+    <<: *commun
+    build: {context: ., target: controleur}
+    image: airan-controleur
+    container_name: airan-controleur
+    depends_on: [superlink]
+    ports: ["127.0.0.1:8300:8300"]
+    # Le contrôleur pilote Docker pour les boutons de panne. Cet accès donne tous les droits sur Docker.
+    volumes: ["central:/donnees", "/var/run/docker.sock:/var/run/docker.sock"]
+    networks: [central, tanger, rabat, casablanca]
+
+  tableau:
+    <<: *commun
+    build: {context: ., target: tableau}
+    image: airan-tableau
+    container_name: airan-tableau
+    depends_on: [controleur]
+    ports: ["127.0.0.1:8301:8301"]
+    volumes: ["central:/donnees:ro"]
+    networks: [central, tanger, rabat, casablanca]
+
+  # Vérifications, seulement à la demande : docker compose run --rm tester
+  tester:
+    build: {context: ., target: flower}
+    image: airan-flower
+    profiles: [test]
+    entrypoint: ["python", "tester.py"]
+    volumes: ["central:/donnees:ro"]
+    networks: [central]
+
+# Un réseau par ville : deux villes ne peuvent pas communiquer entre elles
+networks:
+  central:
+  tanger:
+  rabat:
+  casablanca:
+
+# Un volume par ville : ses mesures ne sont montées dans aucun autre conteneur
+volumes:
+  central:
+  tanger:
+  rabat:
+  casablanca:

@@ -1,0 +1,29 @@
+# Le serveur Flower. Son nom « superlink » devient une adresse réseau dans le cluster.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: superlink, namespace: airan}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}  # jamais deux copies en même temps
+  selector: {matchLabels: {app: superlink}}
+  template:
+    metadata: {labels: {app: superlink}}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 1
+      containers:
+        - name: superlink
+          image: airan-flower
+          imagePullPolicy: IfNotPresent
+          command: [flower-superlink, --insecure, --host, 0.0.0.0, --port, "9091", --disable-runtime-dependency-installation]
+          readinessProbe: {tcpSocket: {port: 9091}, periodSeconds: 2}
+          resources: {requests: {memory: 400Mi, cpu: 100m}, limits: {memory: 1200Mi}}
+          volumeMounts: [{name: donnees, mountPath: /donnees}]
+      volumes: [{name: donnees, persistentVolumeClaim: {claimName: central}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: superlink, namespace: airan}
+spec:
+  selector: {app: superlink}
+  ports: [{port: 9091}]

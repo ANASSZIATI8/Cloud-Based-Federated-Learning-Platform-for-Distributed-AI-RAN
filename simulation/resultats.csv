@@ -1,0 +1,7 @@
+profils,mu,federe_t10,local_t10,persistance_t10,federe_t20,local_t20,persistance_t20
+differents,0.0,6.81,5.57,7.01,6.21,5.08,7.01
+differents,0.01,6.84,5.57,7.01,6.22,5.08,7.01
+differents,0.1,7.13,5.57,7.01,6.38,5.08,7.01
+semblables,0.0,5.43,5.74,6.28,4.83,5.14,6.28
+semblables,0.01,5.46,5.74,6.28,4.85,5.14,6.28
+semblables,0.1,5.73,5.74,6.28,5.06,5.14,6.28

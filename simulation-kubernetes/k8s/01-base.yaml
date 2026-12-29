@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Namespace
+metadata: {name: airan}
+---
+# L'identité du contrôleur : il peut lire et supprimer les pods, et changer leur nombre. Rien d'autre.
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: controleur, namespace: airan}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: controleur, namespace: airan}
+rules:
+  - {apiGroups: [""], resources: [pods], verbs: [list, delete]}
+  - {apiGroups: [apps], resources: [deployments], verbs: [list]}
+  - {apiGroups: [apps], resources: [deployments/scale], verbs: [patch]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: controleur, namespace: airan}
+subjects: [{kind: ServiceAccount, name: controleur, namespace: airan}]
+roleRef: {kind: Role, name: controleur, apiGroup: rbac.authorization.k8s.io}

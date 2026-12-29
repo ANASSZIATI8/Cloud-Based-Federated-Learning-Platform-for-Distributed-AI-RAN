@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: controleur, namespace: airan}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}  # jamais deux copies en même temps
+  selector: {matchLabels: {app: controleur}}
+  template:
+    metadata: {labels: {app: controleur}}
+    spec:
+      serviceAccountName: controleur
+      terminationGracePeriodSeconds: 1
+      containers:
+        - name: controleur
+          image: airan-controleur
+          imagePullPolicy: IfNotPresent
+          readinessProbe: {tcpSocket: {port: 8300}, periodSeconds: 2}
+          resources: {requests: {memory: 150Mi, cpu: 100m}, limits: {memory: 500Mi}}
+          volumeMounts: [{name: donnees, mountPath: /donnees}]
+      volumes: [{name: donnees, persistentVolumeClaim: {claimName: central}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: controleur, namespace: airan}
+spec:
+  type: NodePort
+  selector: {app: controleur}
+  ports: [{port: 8300, nodePort: 30300}]

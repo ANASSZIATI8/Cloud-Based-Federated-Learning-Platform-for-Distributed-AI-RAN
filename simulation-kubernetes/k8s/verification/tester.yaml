@@ -1,0 +1,18 @@
+# Vérifications dans le cluster, sans session en cours. Changer args pour choisir une seule vérification.
+apiVersion: batch/v1
+kind: Job
+metadata: {name: tester, namespace: airan}
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      containers:
+        - name: tester
+          image: airan-flower
+          imagePullPolicy: IfNotPresent
+          command: [python, tester.py]
+          args: []
+          volumeMounts: [{name: donnees, mountPath: /donnees, readOnly: true}]
+      volumes: [{name: donnees, persistentVolumeClaim: {claimName: central}}]

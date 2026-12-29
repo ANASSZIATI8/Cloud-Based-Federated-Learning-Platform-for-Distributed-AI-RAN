@@ -1,0 +1,11 @@
+[theme]
+base = "light"
+primaryColor = "#1f5fa8"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f1f4f8"
+textColor = "#1c2733"
+# Titre de la page, puis titres des sections (st.subheader est le troisième niveau)
+headingFontSizes = ["1.9rem", "22px", "22px", "18px", "16px", "16px"]
+
+[client]
+toolbarMode = "minimal"
