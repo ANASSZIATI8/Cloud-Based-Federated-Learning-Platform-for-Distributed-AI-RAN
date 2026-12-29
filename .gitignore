@@ -11,3 +11,8 @@ etat/
 
 # Fichiers temporaires d'Office
 ~$*
+
+# Gardés sur ce PC seulement : le dépôt contient l'application simulation-kubernetes
+/simulation/
+/simulation-flower/
+/deliverables/

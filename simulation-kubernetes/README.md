@@ -1,6 +1,6 @@
 # La simulation dans Docker et Kubernetes
 
-Même modèle, mêmes données et mêmes méthodes que `simulation-flower`. Ici, chaque programme tourne dans son propre conteneur. Tout reste sur ce PC, sans cloud.
+Trois villes entraînent un modèle commun avec Flower. Chaque programme tourne dans son propre conteneur. Tout reste sur ce PC, sans cloud.
 
 - **Docker** met un programme et tout ce qu'il lui faut dans une image. Un conteneur est une image en marche.
 - **Kubernetes** fait tourner les conteneurs dans des pods. On lui donne l'état voulu (« 1 pod pour Rabat »), et il s'en rapproche tout seul.

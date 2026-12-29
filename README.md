@@ -15,23 +15,28 @@ Si une ville tombe en panne, l'entraînement continue avec les deux autres. Si l
 
 ## Contenu
 
-| Dossier | Contenu |
+Toute l'application est dans [`simulation-kubernetes`](simulation-kubernetes/README.md) : son README explique les pods, les pannes, la supervision et les vérifications.
+
+| Élément | Rôle |
 |---|---|
-| [`simulation-kubernetes`](simulation-kubernetes/README.md) | **Version principale** : Docker, Kubernetes, Prometheus et Grafana |
-| [`simulation-flower`](simulation-flower/README.md) | Même modèle, sans conteneurs, plus simple à lancer |
-| [`simulation`](simulation/README.md) | Première version, avec d'autres données et d'autres résultats |
-| [`deliverables`](deliverables) | Présentations, texte oral et [rapport (PDF)](deliverables/Rapport%20-%20Pr%C3%A9voir%20la%20charge%20du%20r%C3%A9seau%20mobile%20%28AI-RAN%29.pdf) |
+| `application/` | Le modèle, le serveur et les sites Flower |
+| `api.py` | Le contrôleur : lance les sessions et provoque les pannes |
+| `tableau.py`, `carte.html` | Le tableau de bord et la carte animée |
+| `k8s/`, `kind.yaml` | Le déploiement sur Kubernetes |
+| `compose.yaml`, `Dockerfile` | Les images et la version Docker Compose |
+| `supervision/` | Prometheus et Grafana |
+
+À chaque push qui modifie l'application, GitHub Actions construit les images, lance un entraînement de 3 tours, le compare au calcul direct et contrôle les fichiers Kubernetes.
 
 ## Lancer
 
-Sous Windows, double-cliquer sur un seul de ces fichiers et garder la fenêtre ouverte. `Ctrl+C` arrête tout.
+Sous Windows, il faut Ubuntu (WSL) avec Docker, kind et kubectl, et environ 4 Go de mémoire libre. L'installation est expliquée dans le [README de l'application](simulation-kubernetes/README.md#installation).
 
-| Version | Fichier | Il faut | Tableau de bord |
-|---|---|---|---|
-| Kubernetes | `simulation-kubernetes/Kubernetes.cmd` | Ubuntu (WSL) avec Docker, kind et kubectl, environ 4 Go de mémoire libre | http://127.0.0.1:8301 |
-| Sans conteneurs | `simulation-flower/Demarrer.cmd` | Python 3.13, environ 1,3 Go à télécharger | http://127.0.0.1:8201 |
+1. Double-cliquer sur `simulation-kubernetes/Kubernetes.cmd` et garder la fenêtre ouverte.
+2. Ouvrir le tableau de bord : http://127.0.0.1:8301
+3. Ouvrir la supervision Grafana : http://127.0.0.1:8302/d/airan?kiosk
 
-Avec Kubernetes, la supervision Grafana est à l'adresse http://127.0.0.1:8302. L'installation est expliquée dans le [README de cette version](simulation-kubernetes/README.md#installation).
+`Ctrl+C` arrête tout. `Demarrer.cmd` lance une version plus légère avec Docker Compose, sans Grafana. Ne pas lancer les deux en même temps.
 
 ## Technologies
 
