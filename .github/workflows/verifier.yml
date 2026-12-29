@@ -1,0 +1,70 @@
+# Vérifie le projet à chaque push : images Docker, vrai entraînement fédéré, fichiers Kubernetes
+name: Vérifications
+
+on:
+  push:
+    branches: [main]
+    paths: ["simulation-kubernetes/**", ".github/workflows/verifier.yml"]
+  pull_request:
+  workflow_dispatch: # bouton « Run workflow » dans l'onglet Actions
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: simulation-kubernetes
+
+jobs:
+  entrainement:
+    name: Docker et entraînement
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Construire les images
+        run: docker compose build
+
+      - name: Démarrer la plateforme
+        run: docker compose up -d
+
+      # L'entraînement peut commencer avec deux villes : on attend les trois, sinon le résultat change
+      - name: Attendre les trois villes
+        run: |
+          for i in $(seq 60); do
+            villes=$(docker compose logs superlink | grep -c "Activated node_id" || true)
+            if [ "$villes" -ge 3 ] && curl -fs http://127.0.0.1:8300/etat > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          echo "Les trois villes ne sont pas connectées après 2 minutes."
+          exit 1
+
+      - name: Entraîner 3 tours et comparer au calcul direct
+        run: docker compose run --rm tester sans_panne
+
+      - name: Vérifier que le tableau de bord répond
+        run: curl -fsS --retry 10 --retry-delay 2 --retry-all-errors http://127.0.0.1:8301/_stcore/health
+
+      - name: Afficher les journaux en cas d'échec
+        if: failure()
+        run: docker compose logs --tail=80
+
+  kubernetes:
+    name: Fichiers Kubernetes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Vérifier la syntaxe du script de démarrage
+        run: bash -n kubernetes.sh
+
+      - name: Créer un cluster vide
+        run: kind create cluster --config kind.yaml --wait 120s
+
+      # Le cluster contrôle chaque fichier, sans lancer les pods
+      - name: Contrôler les fichiers de k8s/
+        run: |
+          kubectl apply -f k8s/01-base.yaml
+          kubectl apply -R -f k8s/ --dry-run=server
